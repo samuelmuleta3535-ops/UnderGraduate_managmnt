@@ -13,7 +13,7 @@ export const dbConfig = {
 const pool = mysql.createPool({
   ...dbConfig,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: process.env.VERCEL ? 3 : 10,
   dateStrings: true,
   enableKeepAlive: true,
 });

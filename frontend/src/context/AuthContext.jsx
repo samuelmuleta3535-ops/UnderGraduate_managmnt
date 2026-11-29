@@ -17,6 +17,14 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const demoLogin = async (role) => {
+    const { data } = await api.post('/auth/demo', { role });
+    localStorage.setItem('upms_token', data.token);
+    localStorage.setItem('upms_user', JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  };
+
   const logout = () => {
     localStorage.removeItem('upms_token');
     localStorage.removeItem('upms_user');
@@ -35,5 +43,5 @@ export function AuthProvider({ children }) {
     setUser(u);
   };
 
-  return <Ctx.Provider value={{ user, login, logout, markPasswordChanged, updateUser }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, login, demoLogin, logout, markPasswordChanged, updateUser }}>{children}</Ctx.Provider>;
 }

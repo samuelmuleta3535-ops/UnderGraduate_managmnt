@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import pool from '../config/db.js';
 import { auth, role } from '../middleware/auth.js';
+import { isDemoCode } from '../utils/demo.js';
 import { ROLES, addUser, importUsers, readSheet, genPin } from '../utils/helpers.js';
 import bcrypt from 'bcryptjs';
 
@@ -20,6 +21,7 @@ r.get('/users', async (req, res) => {
   const { role: rl, q } = req.query;
   const where = [];
   const args = [];
+  if (isDemoCode(req.user.user_code)) where.push("user_code LIKE 'demo\\_%'");
   if (rl && ROLES.includes(rl)) { where.push('role = ?'); args.push(rl); }
   if (q) { where.push('(user_code LIKE ? OR full_name LIKE ?)'); args.push(`%${q}%`, `%${q}%`); }
   const [rows] = await pool.query(
@@ -55,6 +57,7 @@ r.post('/users/:id/reset-password', async (req, res) => {
 
 // users who pressed "Forgot password" on the login page
 r.get('/password-requests', async (req, res) => {
+  if (isDemoCode(req.user.user_code)) return res.json([]);
   const [rows] = await pool.query(
     `SELECT pr.id, pr.user_id, pr.created_at, u.user_code, u.full_name, u.role
      FROM password_requests pr JOIN users u ON u.id = pr.user_id WHERE pr.status = 'pending' ORDER BY pr.created_at`);
@@ -91,6 +94,7 @@ r.delete('/users/:id', async (req, res) => {
 });
 
 r.get('/archive', async (req, res) => {
+  if (isDemoCode(req.user.user_code)) return res.json([]);
   const [rows] = await pool.query(
     `SELECT a.id, a.user_code, a.full_name, a.email, a.role, a.deleted_at, a.restored, d.full_name AS deleted_by_name
      FROM archived_users a LEFT JOIN users d ON d.id = a.deleted_by WHERE a.restored = 0 ORDER BY a.deleted_at DESC LIMIT 1000`

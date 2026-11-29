@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { errMsg } from '../api.js';
+import api, { errMsg } from '../api.js';
 import { BigUser, EyeIcon, EyeOffIcon, UserIcon } from '../components/icons.jsx';
 
 export function AmboPage({ children }) {
@@ -16,13 +16,34 @@ export function AmboPage({ children }) {
   );
 }
 
+const DEMOS = [
+  ['admin', 'Admin', 'Users, archive, backup (view only)'],
+  ['coordinator', 'Coordinator', 'Projects, guidelines, results'],
+  ['advisor', 'Advisor', 'Guide students'],
+  ['examiner', 'Examiner', 'Defense & grading'],
+  ['student', 'Student', 'Work on a project'],
+  ['student_result', 'Student (graded)', 'See a released result'],
+];
+
 export default function Login() {
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
   const [code, setCode] = useState('');
   const [pw, setPw] = useState('');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cfg, setCfg] = useState(null);
+  const [waking, setWaking] = useState(false);
+  const [demoBusy, setDemoBusy] = useState('');
+
+  // also wakes up a sleeping free-plan server
+  useEffect(() => {
+    let done = false;
+    const t = setTimeout(() => { if (!done) setWaking(true); }, 2500);
+    api.get('/auth/config').then((r) => setCfg(r.data)).catch(() => setCfg({ demo: false }))
+      .finally(() => { done = true; clearTimeout(t); setWaking(false); });
+    return () => clearTimeout(t);
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -30,8 +51,14 @@ export default function Login() {
     try { await login(code, pw); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); }
   };
 
+  const tryDemo = async (role) => {
+    setDemoBusy(role); setErr('');
+    try { await demoLogin(role); } catch (x) { setErr(errMsg(x)); setDemoBusy(''); }
+  };
+
   return (
     <AmboPage>
+      {waking && <div className="amb-wake">⏳ The server is waking up. This can take up to a minute on the first visit, please wait…</div>}
       <form className="amb-form" onSubmit={submit}>
         <div className="amb-avatar"><BigUser /></div>
         <div className="amb-fields">
@@ -52,6 +79,22 @@ export default function Login() {
           </div>
         </div>
       </form>
+
+      {cfg?.demo && (
+        <section className="demo-box">
+          <h3>👀 Just visiting? Try the live demo</h3>
+          <p>No account needed. Pick a role and explore the system with sample data. The demo is <b>view-only</b>: nothing can be changed.</p>
+          <div className="demo-grid">
+            {DEMOS.filter(([role]) => role !== 'admin' || cfg.demo_admin).map(([role, label, hint]) => (
+              <button key={role} className="demo-btn" disabled={!!demoBusy} onClick={() => tryDemo(role)}>
+                <b>{demoBusy === role ? 'Opening…' : label}</b>
+                <span>{hint}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <p className="amb-about"><Link to="/about" className="amb-link">What is this system? →</Link></p>
     </AmboPage>
   );
 }

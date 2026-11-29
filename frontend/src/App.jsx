@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
+import About from './pages/About.jsx';
 import Forgot from './pages/Forgot.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Account from './pages/Account.jsx';
@@ -32,6 +33,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/about" element={<About />} />
       <Route path="/forgot" element={user ? <Navigate to="/" replace /> : <Forgot />} />
       <Route element={<Guard><Layout /></Guard>}>
         <Route path="/" element={<Dashboard />} />

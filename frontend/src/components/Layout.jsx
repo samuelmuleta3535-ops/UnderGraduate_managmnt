@@ -38,6 +38,9 @@ export default function Layout() {
         </nav>
       </aside>
       <div className="main">
+        {user.user_code.startsWith('demo_') && (
+          <div className="demo-banner">🧪 View-only demo with sample data. You can explore every page, but changes are disabled. <Link to="/about">About this system</Link></div>
+        )}
         <header className="topbar">
           <div className="top-title">Undergraduate Project Management System</div>
           <div className="top-right">
